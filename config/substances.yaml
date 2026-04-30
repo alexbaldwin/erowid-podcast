@@ -1,0 +1,61 @@
+# Erowid Experience Vault scraping config.
+
+# Substance names use Erowid's category slugs where possible.
+allow_substances:
+  - Cannabis
+  - MDMA
+  - Mushrooms             # psilocybin
+  - LSD
+  - Mescaline
+  - MDA
+  - Kava
+  - Nitrous Oxide
+
+# Always reject — leans toward distressing or scary content.
+deny_substances:
+  - Salvia divinorum
+  - Datura
+  - DXM                   # high-dose dissociative trips
+  - Ketamine
+  - 25I-NBOMe
+  - 25C-NBOMe
+  - Brugmansia
+
+# Erowid category names to skip entirely.
+deny_categories:
+  - "Bad Trips"
+  - "Train Wrecks & Trip Disasters"
+  - "Difficult Experiences"
+  - "Health Problems"
+  - "Hospital"
+
+# Body-text words whose density flags a report as likely-distressing.
+kill_words:
+  - hospital
+  - emergency room
+  - panic
+  - seizure
+  - suicide
+  - assault
+  - died
+  - overdose
+  - psychosis
+  - rape
+
+# Per-report filters.
+min_word_count: 1500
+max_word_count: 6000
+min_year: 2000
+min_rating: 3            # Erowid star rating
+
+# Maximum dose ceilings for filtering. Heavily-dosed reports tend toward
+# distressing territory regardless of substance.
+dose_ceilings:
+  LSD_ug: 200
+  Mushrooms_g_dry: 5
+  MDMA_mg: 200
+  Mescaline_mg: 600
+
+# Vault index URLs to seed the scraper with — substance-category listings.
+# (Real substance category IDs would be filled in here; placeholders for now.)
+seed_urls: []

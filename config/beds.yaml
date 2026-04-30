@@ -1,0 +1,33 @@
+source_repo: https://github.com/netbymatt/ws4kp-music
+attribution: "Music: ws4kp-music collection by netbymatt \u2014 https://github.com/netbymatt/ws4kp-music"
+tracks:
+- filename: Catch the Sun.mp3
+  sha: 61d24adf8f64c66046960a19b9ddf1d167fae833
+  size: 2334607
+- filename: Crisp day.mp3
+  sha: 311d7e0bf034736b97405edccae8114a3ba720fe
+  size: 2612524
+- filename: Downpour.mp3
+  sha: dabea556a01fbe2d812783fc85c16337524de88d
+  size: 5699080
+- filename: Fall colors.mp3
+  sha: d422f3f92db84349d90f1d8ea6d419cb4651ad93
+  size: 4048377
+- filename: First snow.mp3
+  sha: 4a7d01b1207fcc8f351b4cb8a879e99a2d99bf72
+  size: 2709319
+- filename: Moonlit sky.mp3
+  sha: 5a26d428e25b80268cfb95f22742e1680f1c9be0
+  size: 2977943
+- filename: Rolling Clouds.mp3
+  sha: 1f6f9ed9c8f3fd03422b7bd2f63736c7ef92b418
+  size: 2496048
+- filename: Spring Shower.mp3
+  sha: 0141fe20849a0046a846d9e8277d406e9138f80a
+  size: 5781647
+- filename: Spring rain.mp3
+  sha: 7bf21bd91161482edf96090b3b50cf97fb792d0d
+  size: 3968792
+- filename: Strong Breeze.mp3
+  sha: 500603db61d62222a34672ccf40d81d0392a73f4
+  size: 5347216

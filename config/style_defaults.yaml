@@ -1,0 +1,47 @@
+# Default narration style block. Adapters can override per transcript.
+# The sections map to Google's recommended Gemini TTS prompt scaffold:
+# Audio Profile / Scene / Director's Notes / Sample Context / Transcript.
+#
+# The prompt, transcript text, and any inline markup need to agree semantically
+# for reliable output. This pipeline therefore keeps the style prompt as the
+# main control surface and avoids expressive inline audio tags.
+
+audio_profile: |
+  A calm longform podcast voice for exact recitation. Grounded, close-mic'd,
+  and human. Faithful to the writer's voice on the page, never theatrical,
+  never sleepy, and never pushed into character acting.
+
+scene: |
+  A quiet studio with a close, dry microphone and a comfortable conversational
+  distance from the listener.
+
+directors_notes: |
+  Favor clarity, stable pacing, and punctuation-driven pauses. Let sentence
+  structure carry the cadence; avoid singsong patterns and avoid flattening the
+  prose. Pronounce numbers, dates, and substance names exactly as written in
+  the transcript — they're already normalized for spoken clarity. Keep quoted
+  speech inside the same reading voice unless the transcript itself explicitly
+  says otherwise. Do not add whispered asides, non-speech sounds, or extra
+  emotional effects that are not already earned by the words on the page.
+
+sample_context: |
+  A composed reading for a late-night documentary podcast or literary radio
+  piece: intimate, precise, and faithful to the prose.
+
+# Used as a baseline for role_requirements when the adapter doesn't supply
+# its own. The matcher in pipeline/voice_select.py rotates the episode reader
+# across the Gemini voices. `secondary` remains as a compatibility field and
+# should mirror `primary`.
+role_requirements_defaults:
+  primary:
+    preferred_attributes: [Smooth, Warm, Even, Easy-going, Clear, Friendly, Mature, Soft, Gentle]
+    fallback_attributes:  [Knowledgeable, Informative, Casual, Breezy, Breathy]
+    avoid_attributes:     []
+    gender_feel: any
+    age: any
+  secondary:
+    preferred_attributes: [Smooth, Warm, Even, Easy-going, Clear, Friendly, Mature, Soft, Gentle]
+    fallback_attributes:  [Knowledgeable, Informative, Casual, Breezy, Breathy]
+    avoid_attributes:     []
+    gender_feel: any
+    age: any

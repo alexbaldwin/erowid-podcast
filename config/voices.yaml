@@ -1,0 +1,48 @@
+# All 30 prebuilt Gemini TTS voices with their documented attributes.
+# Source: https://ai.google.dev/gemini-api/docs/speech-generation
+#
+# `host` is fixed across every episode — the show's consistent narrator voice.
+# `primary` rotates per episode as the report reader.
+# `secondary` remains in the schema for backward compatibility, but the render
+# path aliases it to `primary` so the episode body stays in one stable voice.
+
+host: Vindemiatrix
+
+voices:
+  # Calm / soft (best default fit for low-energy reports)
+  Achernar:      { attribute: Soft,         gender_feel: feminine,  age: any }
+  Vindemiatrix:  { attribute: Gentle,       gender_feel: feminine,  age: any }
+  Sulafat:       { attribute: Warm,         gender_feel: feminine,  age: any }
+  Algieba:       { attribute: Smooth,       gender_feel: masculine, age: any }
+  Despina:       { attribute: Smooth,       gender_feel: feminine,  age: any }
+  Enceladus:     { attribute: Breathy,      gender_feel: masculine, age: any }
+  Callirrhoe:    { attribute: Easy-going,   gender_feel: feminine,  age: any }
+  Umbriel:       { attribute: Easy-going,   gender_feel: masculine, age: any }
+  Schedar:       { attribute: Even,         gender_feel: feminine,  age: any }
+
+  # Neutral / clear / mature (good for grounded, contemplative reports)
+  Iapetus:       { attribute: Clear,        gender_feel: masculine, age: any }
+  Erinome:       { attribute: Clear,        gender_feel: feminine,  age: any }
+  Achird:        { attribute: Friendly,     gender_feel: feminine,  age: any }
+  Zubenelgenubi: { attribute: Casual,       gender_feel: masculine, age: any }
+  Aoede:         { attribute: Breezy,       gender_feel: feminine,  age: any }
+  Leda:          { attribute: Youthful,     gender_feel: feminine,  age: youthful }
+  Gacrux:        { attribute: Mature,       gender_feel: masculine, age: mature }
+  Algenib:       { attribute: Gravelly,     gender_feel: masculine, age: mature }
+
+  # Informational / firm (good for self-aware, reflective reports)
+  Charon:        { attribute: Informative,  gender_feel: masculine, age: mature }
+  Rasalgethi:    { attribute: Informative,  gender_feel: masculine, age: mature }
+  Sadaltager:    { attribute: Knowledgeable, gender_feel: masculine, age: mature }
+  Kore:          { attribute: Firm,         gender_feel: feminine,  age: any }
+  Orus:          { attribute: Firm,         gender_feel: masculine, age: any }
+  Alnilam:       { attribute: Firm,         gender_feel: masculine, age: any }
+
+  # Higher-energy (used only when a report's tone calls for it)
+  Zephyr:        { attribute: Bright,       gender_feel: feminine,  age: youthful }
+  Autonoe:       { attribute: Bright,       gender_feel: feminine,  age: youthful }
+  Puck:          { attribute: Upbeat,       gender_feel: masculine, age: youthful }
+  Laomedeia:     { attribute: Upbeat,       gender_feel: feminine,  age: youthful }
+  Fenrir:        { attribute: Excitable,    gender_feel: masculine, age: youthful }
+  Sadachbia:     { attribute: Lively,       gender_feel: masculine, age: any }
+  Pulcherrima:   { attribute: Forward,      gender_feel: feminine,  age: any }
