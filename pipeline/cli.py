@@ -11,12 +11,48 @@ from dotenv import load_dotenv
 from . import paths
 
 
+def _env_truthy(name: str) -> bool:
+    return os.environ.get(name, "").strip().lower() in {"1", "true", "yes", "on"}
+
+
+def _has_api_key() -> bool:
+    return bool(os.environ.get("GOOGLE_API_KEY")) and os.environ["GOOGLE_API_KEY"] != "your-key-here"
+
+
+def _has_adc_hint() -> bool:
+    return bool(os.environ.get("GOOGLE_APPLICATION_CREDENTIALS"))
+
+
+def _vertex_requested() -> bool:
+    return _env_truthy("GOOGLE_GENAI_USE_VERTEXAI")
+
+
+def _has_vertex_adc_config() -> bool:
+    return (
+        _vertex_requested()
+        and bool(os.environ.get("GOOGLE_CLOUD_PROJECT"))
+        and bool(os.environ.get("GOOGLE_CLOUD_LOCATION"))
+    )
+
+
+def _tts_auth_mode() -> str:
+    if _vertex_requested():
+        if _has_adc_hint() and _has_vertex_adc_config():
+            return "vertex-adc"
+        if _has_api_key():
+            return "vertex-api-key"
+        return "vertex-misconfigured"
+    if _has_api_key():
+        return "api-key"
+    return "none"
+
+
 def _load_env() -> None:
     local = paths.ROOT / ".env.local"
     if local.exists():
         load_dotenv(local)
     example = paths.ROOT / ".env.example"
-    if example.exists() and not os.environ.get("GOOGLE_API_KEY"):
+    if example.exists() and not _has_api_key() and not _vertex_requested():
         load_dotenv(example)
 
 
@@ -203,7 +239,11 @@ def cmd_info():
     typer.echo(f"transcripts:  {n_transcripts}")
     typer.echo(f"episodes:     {n_episodes}")
     typer.echo(f"music beds:   {n_beds}")
-    typer.echo(f"GOOGLE_API_KEY set: {'yes' if os.environ.get('GOOGLE_API_KEY') and os.environ['GOOGLE_API_KEY'] != 'your-key-here' else 'no'}")
+    typer.echo(f"tts auth:     {_tts_auth_mode()}")
+    typer.echo(f"GOOGLE_API_KEY set: {'yes' if _has_api_key() else 'no'}")
+    typer.echo(f"GOOGLE_APPLICATION_CREDENTIALS set: {'yes' if _has_adc_hint() else 'no'}")
+    typer.echo(f"VERTEX requested: {'yes' if _vertex_requested() else 'no'}")
+    typer.echo(f"VERTEX ADC cfg: {'yes' if _has_vertex_adc_config() else 'no'}")
 
 
 if __name__ == "__main__":

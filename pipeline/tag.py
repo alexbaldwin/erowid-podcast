@@ -8,6 +8,7 @@ import yaml
 from mutagen.id3 import ID3, TIT2, TPE1, TALB, COMM, TRCK, TXXX, ID3NoHeaderError
 
 from . import paths, transcript as ts
+from .tts import MODEL_DEFAULT, MODELS_MANIFEST
 
 
 SHOW_ARTIST = "Erowid Sleep Archive"
@@ -26,6 +27,7 @@ def tag(
     *,
     episodes_dir: Path = paths.EPISODES_DIR,
     bed_track_name: str | None = None,
+    tts_model_text: str | None = None,
 ) -> Path:
     transcript = ts.load(transcript_path)
     mp3 = episodes_dir / f"{transcript.episode_id}.mp3"
@@ -74,7 +76,16 @@ def tag(
             "secondary": transcript.voices_resolved.secondary.voice_name,
         })
         tags.add(TXXX(encoding=3, desc="voices_resolved", text=voices_blob))
-    tags.add(TXXX(encoding=3, desc="tts_model", text="gemini-3.1-flash-tts-preview"))
+    models_text = tts_model_text or MODEL_DEFAULT
+    models_manifest = paths.SEGMENTS_DIR / transcript.episode_id / MODELS_MANIFEST
+    if tts_model_text is None and models_manifest.exists():
+        try:
+            used = sorted(set(json.loads(models_manifest.read_text()).values()))
+        except json.JSONDecodeError:
+            used = []
+        if used:
+            models_text = ", ".join(used)
+    tags.add(TXXX(encoding=3, desc="tts_model", text=models_text))
     tags.add(TXXX(encoding=3, desc="bed_track", text=bed_line))
 
     tags.save(mp3, v2_version=3)

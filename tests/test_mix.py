@@ -1,5 +1,5 @@
 """Smoke test for the mix stage: synthesize fake narration WAVs and confirm
-ffmpeg produces a valid MP3 with a bed under it."""
+ffmpeg produces a valid MP3 with an intro-only bed."""
 import shutil
 import subprocess
 import wave
@@ -90,3 +90,12 @@ def test_mix_produces_valid_mp3(tmp_path):
         "-of", "default=noprint_wrappers=1:nokey=1", str(out),
     ]).decode().strip()
     assert probe == "mp3"
+
+    duration = float(subprocess.check_output([
+        "ffprobe", "-v", "error", "-show_entries", "format=duration",
+        "-of", "default=noprint_wrappers=1:nokey=1", str(out),
+    ]).decode().strip())
+    # The two 1.5 s narration chunks acrossfade to about 2.97 s. With a 10 s
+    # intro-only bed, the final runtime should stay close to 13 s, not extend
+    # with any post-narration music tail.
+    assert 12.5 <= duration <= 13.5

@@ -20,7 +20,7 @@ validate it and reject malformed output.
 ```json
 {
   "episode_id": "erowid-<id>",
-  "title": "Report #<id> — <substance(s)>, <year>",
+  "title": "<substance(s)>, <year> — Report #<id>",
   "summary": "<one or two sentences naming the substance(s), dose, and setting>",
   "source": {
     "adapter": "erowid",

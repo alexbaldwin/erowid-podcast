@@ -25,6 +25,20 @@ import yaml
 from ... import paths
 from . import db
 
+POSITIVE_TITLE_HINTS = (
+    "amazing", "appreciation", "beautiful", "bliss", "calm", "connections",
+    "enchanted", "enjoyable", "euphoria", "glory", "golden", "gratitude",
+    "healing", "insight", "joy", "lightness", "nature", "peace",
+    "relax", "serene", "spiritual", "sun", "transformative", "wonderful",
+)
+NEGATIVE_TITLE_HINTS = (
+    "anxiety", "binge", "break up", "dark", "death", "demon", "ego death",
+    "fascism", "fear", "fiasco", "frustrating", "hell", "hollow core",
+    "incoherent", "insanity", "interruption", "jail", "nightmare", "orgasm",
+    "pain", "painful", "panic", "puke", "purgatory", "psychosis", "regret",
+    "side effects", "terror", "warning", "withdrawal", "wrong",
+)
+
 
 def _load_substances_config(path: Path = paths.SUBSTANCES_YAML) -> dict:
     return yaml.safe_load(path.read_text())
@@ -35,12 +49,64 @@ def _has_any(haystack: str, needles: list[str]) -> bool:
     return any(n.lower() in h for n in needles)
 
 
+def _all_substances_allowed(substances: list[str], allow_substances: list[str]) -> bool:
+    if not allow_substances:
+        return True
+    lowered_allow = [s.lower() for s in allow_substances]
+    return bool(substances) and all(
+        any(allowed in (substance or "").lower() for allowed in lowered_allow)
+        for substance in substances
+    )
+
+
 def _kill_word_density(text: str, kill_words: list[str]) -> float:
     if not text:
         return 0.0
     words = max(1, len(text.split()))
     hits = sum(1 for kw in kill_words if re.search(rf"\b{re.escape(kw)}\b", text, re.I))
     return hits / max(1, len(kill_words))   # fraction of kill-words present, 0..1
+
+
+def _curation_priority(row: dict) -> int:
+    """Heuristic rank for which hard-pass survivors to classify first.
+
+    The strict classifier remains the source of truth. This just surfaces likely
+    calm, single-reader candidates earlier than obviously chaotic combos.
+    """
+    title = (row.get("title") or "").lower()
+    try:
+        substances = json.loads(row.get("substances") or "[]")
+    except json.JSONDecodeError:
+        substances = []
+
+    score = 0
+
+    # Fewer moving parts tends to correlate with more coherent sleep listening.
+    if len(substances) == 1:
+        score += 10
+    elif len(substances) > 1:
+        score -= 3 * (len(substances) - 1)
+
+    positive_matches = sum(1 for hint in POSITIVE_TITLE_HINTS if hint in title)
+    negative_matches = sum(1 for hint in NEGATIVE_TITLE_HINTS if hint in title)
+    score += 3 * positive_matches
+    score -= 4 * negative_matches
+
+    joined = " ".join(substances).lower()
+    if "high cbd" in joined:
+        score += 3
+    if "high thc" in joined:
+        score -= 2
+    if any(bad in joined for bad in ("pharms", "pharmaceutical", "alcohol", "amphetamine")):
+        score -= 4
+
+    word_count = row.get("word_count") or 0
+    if 1600 <= word_count <= 4200:
+        score += 2
+
+    year = row.get("year") or 0
+    score += min(max(year - 2000, 0), 20) // 5
+    return score
 
 
 def hard_filter_one(row: dict, cfg: dict) -> tuple[bool, Optional[str]]:
@@ -62,7 +128,7 @@ def hard_filter_one(row: dict, cfg: dict) -> tuple[bool, Optional[str]]:
     sub_str = " ".join(substances)
     if cfg["deny_substances"] and _has_any(sub_str, cfg["deny_substances"]):
         return False, "deny_substance"
-    if cfg["allow_substances"] and not _has_any(sub_str, cfg["allow_substances"]):
+    if not _all_substances_allowed(substances, cfg.get("allow_substances", [])):
         return False, "not_in_allowlist"
     body = row.get("body_text") or ""
     if cfg["kill_words"]:
@@ -97,13 +163,16 @@ def build_curate_worklist(limit: int = 30, dest: Path = None) -> Path:
     dest.parent.mkdir(parents=True, exist_ok=True)
     with db.connect() as conn:
         rows = conn.execute(
-            "SELECT id, title, substances, dose_text, year, gender, age, body_text "
+            "SELECT id, title, substances, dose_text, year, gender, age, word_count, body_text "
             "FROM reports WHERE hard_filter_pass = 1 AND calmness IS NULL "
-            "ORDER BY rating DESC, year DESC LIMIT ?",
-            (limit,),
+            "ORDER BY year DESC",
         ).fetchall()
+    ranked = sorted(
+        (dict(r) for r in rows),
+        key=lambda r: (-_curation_priority(r), -(r.get("year") or 0), -(r.get("word_count") or 0), r["id"]),
+    )[:limit]
     items = []
-    for r in rows:
+    for r in ranked:
         items.append({
             "report_id": r["id"],
             "metadata": {

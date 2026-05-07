@@ -1,17 +1,14 @@
 """ffmpeg-driven audio mix.
 
-Final design: a single continuous music bed throughout the episode at a low
-volume, with a shaped volume curve at the edges. NO sidechain ducking — the
-bed level during narration is static so it doesn't pump.
+Final design: an intro-only music bed. The bed plays under the show intro,
+fades completely out exactly as narration begins, and does not return later in
+the episode.
 
 Volume curve (t = seconds from episode start):
   0–2 s   : bed fades from 0% to BED_HIGH_VOL (50%)
   2–6 s   : bed holds at BED_HIGH_VOL (the brief "intro" moment)
-  6–10 s  : bed fades from BED_HIGH_VOL down to BED_LOW_VOL (15%)
-  10 s    : narrator starts on top of the bed
-  ...     : narrator plays clean over BED_LOW_VOL throughout
-  +3 s    : after narrator ends, bed continues at BED_LOW_VOL
-  +5 s    : bed fades from BED_LOW_VOL to 0%
+  6–10 s  : bed fades from BED_HIGH_VOL to 0%
+  10 s    : narrator starts; bed is fully silent for the remainder
 
 Public API:
     mix(transcript_path) -> Path    # returns final episode MP3 path
@@ -30,16 +27,12 @@ from . import paths, transcript as ts
 
 # Volume tunables (linear amplitude — 1.0 = unity)
 BED_HIGH_VOL = 0.5      # peak intro volume
-BED_LOW_VOL = 0.15      # static level during narration
 
 # Time tunables (seconds)
 INTRO_FADE_IN_S = 2.0   # 0% → 50%
 INTRO_HOLD_S = 4.0      # hold 50%
-INTRO_DUCK_S = 4.0      # 50% → 15%
-PRE_NARR_S = INTRO_FADE_IN_S + INTRO_HOLD_S + INTRO_DUCK_S    # narration starts at this offset
-POST_NARR_HOLD_S = 3.0  # bed at 15% after narration ends
-POST_NARR_FADE_S = 5.0  # bed 15% → 0% at the very end
-POST_NARR_S = POST_NARR_HOLD_S + POST_NARR_FADE_S
+INTRO_FADE_OUT_S = 4.0  # 50% → 0%
+PRE_NARR_S = INTRO_FADE_IN_S + INTRO_HOLD_S + INTRO_FADE_OUT_S  # narration starts at this offset
 NARR_TARGET_LUFS = -16.0
 
 
@@ -164,7 +157,7 @@ def _build_narration_padded(narration_wav: Path, total_dur: float, dest_wav: Pat
 
 
 def _build_episode(narration_wav: Path, bed_mp3: Path, dest_mp3: Path) -> None:
-    """Mix narration on top of a continuous low-volume bed with a shaped curve.
+    """Mix narration after a shaped intro-only bed.
 
     Three-pass design (avoids ffmpeg timestamp-drift issues seen with
     loudnorm+adelay+apad+amix in a single graph):
@@ -173,21 +166,17 @@ def _build_episode(narration_wav: Path, bed_mp3: Path, dest_mp3: Path) -> None:
         3. Mix bed.wav + narr.wav → final MP3
     """
     nar_dur = _ffprobe_duration(narration_wav)
-    total = PRE_NARR_S + nar_dur + POST_NARR_S
+    total = PRE_NARR_S + nar_dur
 
     t1 = INTRO_FADE_IN_S
     t2 = t1 + INTRO_HOLD_S
-    t3 = t2 + INTRO_DUCK_S
-    t4 = t3 + nar_dur + POST_NARR_HOLD_S
-    t5 = t4 + POST_NARR_FADE_S
+    t3 = t2 + INTRO_FADE_OUT_S
 
     vol_expr = (
         f"if(lt(t,{t1}),{BED_HIGH_VOL}*t/{t1},"
         f"if(lt(t,{t2}),{BED_HIGH_VOL},"
-        f"if(lt(t,{t3}),{BED_HIGH_VOL}-({BED_HIGH_VOL}-{BED_LOW_VOL})*(t-{t2})/{INTRO_DUCK_S},"
-        f"if(lt(t,{t4}),{BED_LOW_VOL},"
-        f"if(lt(t,{t5}),{BED_LOW_VOL}*(1-(t-{t4})/{POST_NARR_FADE_S}),"
-        f"0)))))"
+        f"if(lt(t,{t3}),{BED_HIGH_VOL}*(1-(t-{t2})/{INTRO_FADE_OUT_S}),"
+        f"0)))"
     )
 
     with tempfile.TemporaryDirectory(prefix="erowid-mix-") as tmpdir:

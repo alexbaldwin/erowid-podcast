@@ -56,6 +56,21 @@ dose_ceilings:
   MDMA_mg: 200
   Mescaline_mg: 600
 
-# Vault index URLs to seed the scraper with — substance-category listings.
-# (Real substance category IDs would be filled in here; placeholders for now.)
-seed_urls: []
+# Vault index URLs to seed the scraper with — substance-category listings that
+# tend to yield reflective or sleep-compatible narratives more often than the
+# distress-heavy categories we already exclude.
+seed_urls:
+  - https://www.erowid.org/experiences/subs/exp_Cannabis_Glowing_Experiences.shtml
+  - https://www.erowid.org/experiences/subs/exp_Cannabis_General.shtml
+  - https://www.erowid.org/experiences/subs/exp_Cannabis_Retrospective_I_Summary.shtml
+  - https://www.erowid.org/experiences/subs/exp_Mushrooms_General.shtml
+  - https://www.erowid.org/experiences/subs/exp_Mushrooms_Mystical_Experiences.shtml
+  - https://www.erowid.org/experiences/subs/exp_LSD_General.shtml
+  - https://www.erowid.org/experiences/subs/exp_LSD_Mystical_Experiences.shtml
+  - https://www.erowid.org/experiences/subs/exp_MDMA_General.shtml
+  - https://www.erowid.org/experiences/subs/exp_MDMA_Glowing_Experiences.shtml
+  - https://www.erowid.org/experiences/subs/exp_Mescaline_General.shtml
+  - https://www.erowid.org/experiences/subs/exp_Mescaline_Mystical_Experiences.shtml
+  - https://www.erowid.org/experiences/subs/exp_MDA_General.shtml
+  - https://www.erowid.org/experiences/subs/exp_Kava_General.shtml
+  - https://www.erowid.org/experiences/subs/exp_Nitrous_Oxide_General.shtml

@@ -9,9 +9,11 @@ import asyncio
 import json
 import re
 import time
+from collections import deque
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Iterable
+from urllib.parse import parse_qs, urljoin, urlparse
 
 import httpx
 import yaml
@@ -56,6 +58,44 @@ class _RateLimiter:
             if wait_for > 0:
                 await asyncio.sleep(wait_for)
             self._last = time.monotonic()
+
+
+def _extract_report_ids(html: str, base_url: str) -> list[str]:
+    """Return report IDs linked from a listing page, preserving page order."""
+    soup = BeautifulSoup(html, "lxml")
+    seen: set[str] = set()
+    ids: list[str] = []
+    for a in soup.find_all("a", href=True):
+        full_url = urljoin(base_url, a["href"])
+        parsed = urlparse(full_url)
+        if not parsed.path.endswith("/experiences/exp.php"):
+            continue
+        query = parse_qs(parsed.query)
+        report_id = (query.get("ID") or query.get("id") or [None])[0]
+        if report_id and report_id.isdigit() and report_id not in seen:
+            seen.add(report_id)
+            ids.append(report_id)
+    return ids
+
+
+def _extract_listing_urls(html: str, base_url: str) -> list[str]:
+    """Return paginated Erowid listing URLs linked from a seed/listing page."""
+    soup = BeautifulSoup(html, "lxml")
+    seen: set[str] = set()
+    urls: list[str] = []
+    for a in soup.find_all("a", href=True):
+        full_url = urljoin(base_url, a["href"])
+        parsed = urlparse(full_url)
+        if not parsed.path.endswith("/experiences/exp.cgi"):
+            continue
+        query = parse_qs(parsed.query)
+        if not (query.get("Start") or query.get("start")):
+            continue
+        normalized = parsed._replace(fragment="").geturl()
+        if normalized not in seen:
+            seen.add(normalized)
+            urls.append(normalized)
+    return urls
 
 
 def _parse_year(text: str | None) -> int | None:
@@ -202,10 +242,24 @@ async def fetch_report(
 def upsert(conn, report: Report) -> None:
     conn.execute(
         """
-        INSERT OR REPLACE INTO reports
+        INSERT INTO reports
         (id, url, fetched_at, title, substances, dose_text, weight_text, gender,
          age, year, rating, word_count, body_text, raw_html_path)
         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        ON CONFLICT(id) DO UPDATE SET
+            url = excluded.url,
+            fetched_at = excluded.fetched_at,
+            title = COALESCE(excluded.title, reports.title),
+            substances = COALESCE(excluded.substances, reports.substances),
+            dose_text = COALESCE(excluded.dose_text, reports.dose_text),
+            weight_text = COALESCE(excluded.weight_text, reports.weight_text),
+            gender = COALESCE(excluded.gender, reports.gender),
+            age = COALESCE(excluded.age, reports.age),
+            year = COALESCE(excluded.year, reports.year),
+            rating = excluded.rating,
+            word_count = excluded.word_count,
+            body_text = COALESCE(excluded.body_text, reports.body_text),
+            raw_html_path = excluded.raw_html_path
         """,
         (
             report.id, report.url, int(time.time()), report.title,
@@ -238,11 +292,14 @@ async def discover_ids(seed_urls: list[str], target_count: int) -> list[str]:
     rl = _RateLimiter()
     found: list[str] = []
     seen: set[str] = set()
-    pat = re.compile(r"exp\.php\?ID=(\d+)")
+    pending = deque(seed_urls)
+    seen_pages: set[str] = set()
     async with httpx.AsyncClient(headers={"User-Agent": USER_AGENT}) as client:
-        for url in seed_urls:
-            if len(found) >= target_count:
-                break
+        while pending and len(found) < target_count:
+            url = pending.popleft()
+            if url in seen_pages:
+                continue
+            seen_pages.add(url)
             await rl.wait()
             try:
                 r = await client.get(url, follow_redirects=True, timeout=30)
@@ -252,12 +309,18 @@ async def discover_ids(seed_urls: list[str], target_count: int) -> list[str]:
             if r.status_code != 200:
                 print(f"  ! {url}: HTTP {r.status_code}")
                 continue
-            for m in pat.findall(r.text):
-                if m not in seen:
-                    seen.add(m)
-                    found.append(m)
-                    if len(found) >= target_count:
-                        break
+            for report_id in _extract_report_ids(r.text, str(r.url)):
+                if report_id in seen:
+                    continue
+                seen.add(report_id)
+                found.append(report_id)
+                if len(found) >= target_count:
+                    break
+            if len(found) >= target_count:
+                break
+            for next_url in _extract_listing_urls(r.text, str(r.url)):
+                if next_url not in seen_pages:
+                    pending.append(next_url)
     return found
 
 

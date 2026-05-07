@@ -24,8 +24,11 @@ for the full design.
 python -m venv .venv && source .venv/bin/activate
 pip install -e ".[dev]"
 
-# Fill in your Gemini API key:
-# (.env.local is already stubbed out)
+# Choose one auth path in .env.local:
+# 1. GOOGLE_API_KEY for the Gemini Developer API
+# 2. GOOGLE_GENAI_USE_VERTEXAI=true with either:
+#    - a Google Cloud API key for Vertex AI, or
+#    - GOOGLE_CLOUD_PROJECT / GOOGLE_CLOUD_LOCATION plus ADC
 $EDITOR .env.local
 
 # Fetch the music bed library:
@@ -56,8 +59,23 @@ pipeline tag
 
 - Python 3.11+
 - Gemini 3.1 Flash TTS
-- ffmpeg (sidechain duck, loudnorm, MP3 encode)
+- ffmpeg (bed shaping, loudnorm, MP3 encode)
 - Claude Code subagents for the LLM editing/translation stages
+
+## TTS Auth
+
+The pipeline supports two Gemini TTS auth modes:
+
+- `GOOGLE_API_KEY`: the Gemini Developer API / AI Studio path. This is the
+  simplest setup, but preview TTS models can still hit AI Studio per-model
+  daily quotas.
+- `GOOGLE_GENAI_USE_VERTEXAI=true`: the billed Vertex AI / Cloud Text-to-Speech
+  path. Use either a Google Cloud API key that is valid for Vertex AI, or
+  `GOOGLE_CLOUD_PROJECT` plus `GOOGLE_CLOUD_LOCATION` with Application Default
+  Credentials on the machine. AI Studio API keys do not work on Vertex AI.
+
+You can also raise the client HTTP timeout with
+`GEMINI_HTTP_TIMEOUT_SECONDS=180` if long TTS requests are slow to return.
 
 ## Music
 

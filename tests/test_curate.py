@@ -1,7 +1,7 @@
-"""Hard-filter unit tests for the Erowid curate stage."""
+"""Hard-filter and queue-ranking unit tests for the Erowid curate stage."""
 import json
 
-from pipeline.adapters.erowid.curate import hard_filter_one
+from pipeline.adapters.erowid.curate import hard_filter_one, _curation_priority
 
 
 CFG = {
@@ -63,6 +63,12 @@ def test_rejects_substance_not_in_allowlist():
     assert "allowlist" in reason
 
 
+def test_rejects_combo_with_off_allowlist_substance():
+    ok, reason = hard_filter_one(row(substances=json.dumps(["Cannabis", "DMT"])), CFG)
+    assert not ok
+    assert "allowlist" in reason
+
+
 def test_rejects_bad_trips_category_in_title():
     ok, reason = hard_filter_one(row(title="A Bad Trips report from 2015"), CFG)
     assert not ok
@@ -74,3 +80,35 @@ def test_rejects_high_kill_word_density():
     ok, reason = hard_filter_one(row(body_text=body), CFG)
     assert not ok
     assert "kill_word_density" in reason
+
+
+def test_curation_priority_prefers_calm_single_substance_titles():
+    calm = row(
+        title="A beautiful evening of peace and insight",
+        substances=json.dumps(["Cannabis"]),
+        word_count=2200,
+        year=2024,
+    )
+    chaotic = row(
+        title="Panic, fear, and a frustrating binge",
+        substances=json.dumps(["Cannabis", "Pharms - Alprazolam", "Alcohol"]),
+        word_count=2200,
+        year=2024,
+    )
+    assert _curation_priority(calm) > _curation_priority(chaotic)
+
+
+def test_curation_priority_penalizes_sleep_unsafe_title_signals():
+    calm = row(
+        title="Serene reflections in nature",
+        substances=json.dumps(["Mushrooms"]),
+        word_count=2400,
+        year=2024,
+    )
+    alarming = row(
+        title="Ego Death and Terror in Purgatory",
+        substances=json.dumps(["Mushrooms"]),
+        word_count=2400,
+        year=2024,
+    )
+    assert _curation_priority(calm) > _curation_priority(alarming)
