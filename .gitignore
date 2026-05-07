@@ -1,4 +1,6 @@
+.env
 .env.local
+.env.*.local
 data/
 __pycache__/
 *.pyc
@@ -10,3 +12,10 @@ dist/
 .DS_Store
 .firecrawl/
 /tmp/
+
+# Google Cloud service account keys — never commit
+*-service-account.json
+sound-country-*.json
+service-account*.json
+gcp-key*.json
+*.gcp.json
